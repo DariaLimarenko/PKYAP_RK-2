@@ -55,18 +55,31 @@ student_groups = [
 ]
 
 
-def get_query_results():
-    """Выполнение запросов варианта Г."""
+def query_g1(students, groups):
+    groups_starting_with_a = list(filter(lambda group: group.name.startswith("А"), groups))
+    return {
+        group.name: [student.surname for student in students if student.group_id == group.id]
+        for group in groups_starting_with_a
+    }
 
-    # Соединение данных один-ко-многим по полю group_id.
+
+def query_g2(students, groups):
     one_to_many = [
         (group.name, student.surname, student.scholarship)
         for group in groups
         for student in students
         if student.group_id == group.id
     ]
+    max_scholarship_by_group = []
+    for group in groups:
+        group_students = list(filter(lambda row: row[0] == group.name, one_to_many))
+        if len(group_students) > 0:
+            scholarships = [scholarship for _, _, scholarship in group_students]
+            max_scholarship_by_group.append((group.name, max(scholarships)))
+    return sorted(max_scholarship_by_group, key=itemgetter(1), reverse=True)
 
-    # Соединение данных многие-ко-многим через класс StudentGroup.
+
+def query_g3(students, groups, student_groups):
     many_to_many_temp = [
         (group.name, link.student_id)
         for group in groups
@@ -79,25 +92,16 @@ def get_query_results():
         for student in students
         if student.id == student_id
     ]
+    return sorted(many_to_many, key=itemgetter(1))
 
-    groups_starting_with_a = list(filter(lambda group: group.name.startswith("А"), groups))
-    res_1 = {
-        group.name: [student.surname for student in students if student.group_id == group.id]
-        for group in groups_starting_with_a
-    }
 
-    max_scholarship_by_group = []
-    for group in groups:
-        group_students = list(filter(lambda row: row[0] == group.name, one_to_many))
-        if len(group_students) > 0:
-            scholarships = [scholarship for _, _, scholarship in group_students]
-            max_scholarship = max(scholarships)
-            max_scholarship_by_group.append((group.name, max_scholarship))
-    res_2 = sorted(max_scholarship_by_group, key=itemgetter(1), reverse=True)
-
-    res_3 = sorted(many_to_many, key=itemgetter(1))
-
-    return res_1, res_2, res_3
+def get_query_results():
+    """Выполнение запросов варианта Г."""
+    return (
+        query_g1(students, groups),
+        query_g2(students, groups),
+        query_g3(students, groups, student_groups),
+    )
 
 
 def main():
