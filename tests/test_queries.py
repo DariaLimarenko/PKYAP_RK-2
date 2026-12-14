@@ -12,7 +12,7 @@ def test_query_g1():
 
 
 def test_query_g2():
-    groups = [Group(1, "Альфа"), Group(2, "Бета"), Group(3, "Астра")]
+    groups = [Group(2, "Бета"), Group(1, "Альфа"), Group(3, "Астра")]
     students = [Student(1, "Иванова", 100, 1), Student(2, "Петров", 300, 1),
                 Student(3, "Сидоров", 200, 2)]
     assert main.query_g2(students, groups) == [("Альфа", 300), ("Бета", 200)]
