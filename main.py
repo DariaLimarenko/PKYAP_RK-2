@@ -1,10 +1,11 @@
+from collections.abc import Sequence
 from operator import itemgetter
 
 
 class Student:
     """Студент учебной группы."""
 
-    def __init__(self, id, surname, scholarship, group_id):
+    def __init__(self, id: int, surname: str, scholarship: int, group_id: int) -> None:
         self.id = id
         self.surname = surname
         self.scholarship = scholarship
@@ -14,7 +15,7 @@ class Student:
 class Group:
     """Учебная группа."""
 
-    def __init__(self, id, name):
+    def __init__(self, id: int, name: str) -> None:
         self.id = id
         self.name = name
 
@@ -22,7 +23,7 @@ class Group:
 class StudentGroup:
     """Связь студентов и групп для отношения многие-ко-многим."""
 
-    def __init__(self, student_id, group_id):
+    def __init__(self, student_id: int, group_id: int) -> None:
         self.student_id = student_id
         self.group_id = group_id
 
@@ -55,48 +56,53 @@ student_groups = [
 ]
 
 
-def query_g1(students, groups):
-    groups_starting_with_a = list(filter(lambda group: group.name.startswith("А"), groups))
+def query_g1(students: Sequence[Student], groups: Sequence[Group]) -> dict[str, list[str]]:
+    """Вернуть группы на «А» и фамилии студентов их основных групп."""
     return {
         group.name: [student.surname for student in students if student.group_id == group.id]
-        for group in groups_starting_with_a
+        for group in groups
+        if group.name.startswith("А")
     }
 
 
-def query_g2(students, groups):
+def query_g2(students: Sequence[Student], groups: Sequence[Group]) -> list[tuple[str, int]]:
+    """Вернуть максимальные стипендии непустых групп по убыванию.
+
+    Как в РК1, при совпадении названий групп стипендии объединяются по названию.
+    """
     one_to_many = [
-        (group.name, student.surname, student.scholarship)
+        (group.name, student.scholarship)
         for group in groups
         for student in students
         if student.group_id == group.id
     ]
-    max_scholarship_by_group = []
+    maxima = []
     for group in groups:
-        group_students = list(filter(lambda row: row[0] == group.name, one_to_many))
-        if len(group_students) > 0:
-            scholarships = [scholarship for _, _, scholarship in group_students]
-            max_scholarship_by_group.append((group.name, max(scholarships)))
-    return sorted(max_scholarship_by_group, key=itemgetter(1), reverse=True)
+        scholarships = [amount for name, amount in one_to_many if name == group.name]
+        if scholarships:
+            maxima.append((group.name, max(scholarships)))
+    return sorted(maxima, key=itemgetter(1), reverse=True)
 
 
-def query_g3(students, groups, student_groups):
-    many_to_many_temp = [
-        (group.name, link.student_id)
+def query_g3(
+    students: Sequence[Student],
+    groups: Sequence[Group],
+    student_groups: Sequence[StudentGroup],
+) -> list[tuple[str, str]]:
+    """Вернуть все связи студент — группа, упорядоченные по названию группы."""
+    pairs = [
+        (student.surname, group.name)
         for group in groups
         for link in student_groups
         if group.id == link.group_id
-    ]
-    many_to_many = [
-        (student.surname, group_name)
-        for group_name, student_id in many_to_many_temp
         for student in students
-        if student.id == student_id
+        if student.id == link.student_id
     ]
-    return sorted(many_to_many, key=itemgetter(1))
+    return sorted(pairs, key=itemgetter(1))
 
 
-def get_query_results():
-    """Выполнение запросов варианта Г."""
+def get_query_results() -> tuple[dict[str, list[str]], list[tuple[str, int]], list[tuple[str, str]]]:
+    """Выполнить запросы на исходных данных; интерфейс совместим с РК1."""
     return (
         query_g1(students, groups),
         query_g2(students, groups),
@@ -104,7 +110,7 @@ def get_query_results():
     )
 
 
-def main():
+def main() -> None:
     """Вывод результатов запросов варианта Г."""
 
     res_1, res_2, res_3 = get_query_results()
